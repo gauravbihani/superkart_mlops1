@@ -96,9 +96,16 @@ def main() -> None:
 
     EXP_DIR.mkdir(exist_ok=True)
     MODEL_DIR.mkdir(exist_ok=True)
+    global mlflow
     if mlflow is not None:
-        mlflow.set_tracking_uri(f"file:{EXP_DIR.resolve() / 'mlruns'}")
-        mlflow.set_experiment("superkart-sales-forecast")
+        # Newer MLflow versions reject the file-store backend, so use SQLite.
+        # Tracking is optional: experiments/*.csv and *.json are the real log.
+        try:
+            mlflow.set_tracking_uri(f"sqlite:///{EXP_DIR.resolve() / 'mlflow.db'}")
+            mlflow.set_experiment("superkart-sales-forecast")
+        except Exception as exc:  # pragma: no cover
+            print(f"MLflow disabled ({type(exc).__name__}: {exc})")
+            mlflow = None
 
     all_trials = []
     summary = {}
